@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đồng Hồ Thiền</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @keyframes pulse-ring {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.8;
+      }
+      50% {
+        transform: scale(1.1);
+        opacity: 0.4;
+      }
+    }
+    
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+    
+    .pulse-ring {
+      animation: pulse-ring 2s ease-in-out infinite;
+    }
+    
+    .float-animation {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    .timer-circle {
+      transition: all 0.3s ease;
+    }
+    
+    .timer-circle:hover {
+      transform: scale(1.05);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full flex items-center justify-center p-8" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+   <div class="text-center float-animation">
+    <h1 id="title" class="text-5xl font-bold text-white mb-12 tracking-wide">ĐỒNG HỒ THIỀN</h1>
+    <div class="relative inline-block mb-12">
+     <svg class="timer-circle" width="320" height="320" viewbox="0 0 320 320"><circle cx="160" cy="160" r="140" fill="none" stroke="rgba(255, 255, 255, 0.1)" stroke-width="12" /> <circle id="progress-ring" cx="160" cy="160" r="140" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-dasharray="879.646" stroke-dashoffset="0" transform="rotate(-90 160 160)" class="pulse-ring" />
+     </svg>
+     <div class="absolute inset-0 flex items-center justify-center">
+      <div class="text-center">
+       <div id="time-display" class="text-7xl font-bold text-white mb-2">
+        15:00
+       </div>
+       <div id="status-text" class="text-xl text-white opacity-80">
+        Sẵn sàng
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="flex gap-4 justify-center"><button id="start-btn" class="px-8 py-4 text-lg font-bold text-white rounded-full transition-all duration-300 hover:scale-105 active:scale-95" style="background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);"> BẮT ĐẦU </button> <button id="pause-btn" class="px-8 py-4 text-lg font-bold text-white rounded-full transition-all duration-300 hover:scale-105 active:scale-95 opacity-50" style="background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);" disabled> TẠM DỪNG </button> <button id="reset-btn" class="px-8 py-4 text-lg font-bold text-white rounded-full transition-all duration-300 hover:scale-105 active:scale-95" style="background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);"> ĐẶT LẠI </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_gradient_start: "#667eea",
+      background_gradient_end: "#764ba2",
+      text_color: "#ffffff",
+      button_bg_color: "rgba(255, 255, 255, 0.2)",
+      ring_color: "#ffffff",
+      timer_title: "ĐỒNG HỒ THIỀN",
+      start_button_text: "BẮT ĐẦU",
+      pause_button_text: "TẠM DỪNG",
+      reset_button_text: "ĐẶT LẠI",
+      font_family: "system-ui, -apple-system, sans-serif",
+      font_size: 16
+    };
+
+    let timerInterval = null;
+    let remainingSeconds = 15 * 60;
+    let isRunning = false;
+    let isPaused = false;
+    const totalSeconds = 15 * 60;
+
+    const elements = {
+      app: document.getElementById('app'),
+      title: document.getElementById('title'),
+      timeDisplay: document.getElementById('time-display'),
+      statusText: document.getElementById('status-text'),
+      startBtn: document.getElementById('start-btn'),
+      pauseBtn: document.getElementById('pause-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+      progressRing: document.getElementById('progress-ring')
+    };
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateDisplay() {
+      elements.timeDisplay.textContent = formatTime(remainingSeconds);
+      const circumference = 879.646;
+      const offset = circumference - (remainingSeconds / totalSeconds) * circumference;
+      elements.progressRing.style.strokeDashoffset = offset;
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      
+      isRunning = true;
+      isPaused = false;
+      elements.statusText.textContent = 'Đang chạy...';
+      elements.startBtn.style.opacity = '0.5';
+      elements.startBtn.disabled = true;
+      elements.pauseBtn.style.opacity = '1';
+      elements.pauseBtn.disabled = false;
+      
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          updateDisplay();
+        } else {
+          completeTimer();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (!isRunning) return;
+      
+      clearInterval(timerInterval);
+      isRunning = false;
+      isPaused = true;
+      elements.statusText.textContent = 'Tạm dừng';
+      elements.startBtn.textContent = window.elementSdk?.config?.start_button_text || defaultConfig.start_button_text;
+      elements.startBtn.style.opacity = '1';
+      elements.startBtn.disabled = false;
+      elements.pauseBtn.style.opacity = '0.5';
+      elements.pauseBtn.disabled = true;
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      isPaused = false;
+      remainingSeconds = totalSeconds;
+      updateDisplay();
+      elements.statusText.textContent = 'Sẵn sàng';
+      elements.startBtn.textContent = window.elementSdk?.config?.start_button_text || defaultConfig.start_button_text;
+      elements.startBtn.style.opacity = '1';
+      elements.startBtn.disabled = false;
+      elements.pauseBtn.style.opacity = '0.5';
+      elements.pauseBtn.disabled = true;
+      elements.progressRing.classList.add('pulse-ring');
+    }
+
+    function completeTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      elements.statusText.textContent = 'Hoàn thành! 🎉';
+      elements.startBtn.style.opacity = '1';
+      elements.startBtn.disabled = false;
+      elements.pauseBtn.style.opacity = '0.5';
+      elements.pauseBtn.disabled = true;
+      elements.progressRing.classList.remove('pulse-ring');
+    }
+
+    elements.startBtn.addEventListener('click', startTimer);
+    elements.pauseBtn.addEventListener('click', pauseTimer);
+    elements.resetBtn.addEventListener('click', resetTimer);
+
+    async function onConfigChange(config) {
+      const bgStart = config.background_gradient_start || defaultConfig.background_gradient_start;
+      const bgEnd = config.background_gradient_end || defaultConfig.background_gradient_end;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const buttonBg = config.button_bg_color || defaultConfig.button_bg_color;
+      const ringColor = config.ring_color || defaultConfig.ring_color;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+      
+      elements.app.style.background = `linear-gradient(135deg, ${bgStart} 0%, ${bgEnd} 100%)`;
+      
+      elements.title.textContent = config.timer_title || defaultConfig.timer_title;
+      elements.title.style.color = textColor;
+      elements.title.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+      elements.title.style.fontSize = `${fontSize * 3.125}px`;
+      
+      elements.timeDisplay.style.color = textColor;
+      elements.timeDisplay.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+      elements.timeDisplay.style.fontSize = `${fontSize * 4.375}px`;
+      
+      elements.statusText.style.color = textColor;
+      elements.statusText.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+      elements.statusText.style.fontSize = `${fontSize * 1.25}px`;
+      
+      elements.progressRing.setAttribute('stroke', ringColor);
+      
+      elements.startBtn.textContent = config.start_button_text || defaultConfig.start_button_text;
+      elements.startBtn.style.background = buttonBg;
+      elements.startBtn.style.color = textColor;
+      elements.startBtn.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+      elements.startBtn.style.fontSize = `${fontSize * 1.125}px`;
+      
+      elements.pauseBtn.textContent = config.pause_button_text || defaultConfig.pause_button_text;
+      elements.pauseBtn.style.background = buttonBg;
+      elements.pauseBtn.style.color = textColor;
+      elements.pauseBtn.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+      elements.pauseBtn.style.fontSize = `${fontSize * 1.125}px`;
+      
+      elements.resetBtn.textContent = config.reset_button_text || defaultConfig.reset_button_text;
+      elements.resetBtn.style.background = buttonBg;
+      elements.resetBtn.style.color = textColor;
+      elements.resetBtn.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+      elements.resetBtn.style.fontSize = `${fontSize * 1.125}px`;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_gradient_start || defaultConfig.background_gradient_start,
+              set: (value) => {
+                config.background_gradient_start = value;
+                window.elementSdk.setConfig({ background_gradient_start: value });
+              }
+            },
+            {
+              get: () => config.background_gradient_end || defaultConfig.background_gradient_end,
+              set: (value) => {
+                config.background_gradient_end = value;
+                window.elementSdk.setConfig({ background_gradient_end: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.button_bg_color || defaultConfig.button_bg_color,
+              set: (value) => {
+                config.button_bg_color = value;
+                window.elementSdk.setConfig({ button_bg_color: value });
+              }
+            },
+            {
+              get: () => config.ring_color || defaultConfig.ring_color,
+              set: (value) => {
+                config.ring_color = value;
+                window.elementSdk.setConfig({ ring_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["timer_title", config.timer_title || defaultConfig.timer_title],
+          ["start_button_text", config.start_button_text || defaultConfig.start_button_text],
+          ["pause_button_text", config.pause_button_text || defaultConfig.pause_button_text],
+          ["reset_button_text", config.reset_button_text || defaultConfig.reset_button_text]
+        ])
+      });
+    }
+
+    updateDisplay();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b2faa9b202955ec',t:'MTc2NjU3NDc3NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
